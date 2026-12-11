@@ -770,8 +770,14 @@ document.getElementById("secoes").addEventListener("click",e=>{
 
 // antes e depois: render preguiçoso + ampliação
 function fillVis(el,name,w,h){const v=VIS[name];if(!v)return;["a","d"].forEach((k,i)=>{const p=el.querySelector(`[data-p="${k}"]`);let node;try{node=v[i](w,h)}catch(err){console.error(name,err);node=document.createElement("div")}p.prepend(node);if(node._anim)aio.observe(node)})}
-const vio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){vio.unobserve(e.target);fillVis(e.target,e.target.dataset.v,VW,VH)}}),{rootMargin:"700px 0px"});
-Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,1200))]).then(()=>document.querySelectorAll("#secoes .vis").forEach(v=>vio.observe(v)));
+const vio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){vio.unobserve(e.target);if(!e.target.dataset.ok){e.target.dataset.ok=1;fillVis(e.target,e.target.dataset.v,VW,VH)}}}),{rootMargin:"700px 0px"});
+Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,1200))]).then(()=>{
+  const cartoes=[...document.querySelectorAll("#secoes .vis")];
+  cartoes.forEach(v=>vio.observe(v));
+  // preenchimento em segundo plano: todas as ilustrações aparecem mesmo sem rolar a página
+  const passo=()=>{const v=cartoes.shift();if(!v)return;if(!v.dataset.ok){v.dataset.ok=1;vio.unobserve(v);fillVis(v,v.dataset.v,VW,VH)}setTimeout(passo,25)};
+  setTimeout(passo,200);
+});
 document.getElementById("secoes").addEventListener("keydown",e=>{const vs=e.target.closest&&e.target.closest(".vis");if(vs&&(e.key==="Enter"||e.key===" ")){e.preventDefault();abreLb(vs.dataset.v)}});
 const lbx=document.getElementById("lbx");let lbFrom=null;
 function abreLb(name){const n=IDX[name];if(lbx.hidden)lbFrom=document.activeElement;const $=id=>document.getElementById(id);$("lbT").textContent=name;$("lbC").innerHTML=`<i></i>${esc(n.cat.nome)}`;$("lbC").style.setProperty("--c",`var(${n.cat.cor})`);$("lbF").textContent=n.fn;$("lbE").textContent=n.ex;
